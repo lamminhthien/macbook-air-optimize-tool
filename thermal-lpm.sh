@@ -4,6 +4,7 @@
 # Usage:
 #   sudo ./thermal-lpm.sh                  # run with default thresholds
 #   sudo ./thermal-lpm.sh --on 1 --off 0   # custom thresholds
+#   sudo ./thermal-lpm.sh --no-notify      # disable notifications
 #   ./thermal-lpm.sh --probe               # print current thermal level and LPM state
 set -euo pipefail
 
@@ -12,16 +13,18 @@ ON_LEVEL=2       # enable LPM when level >= this value
 OFF_LEVEL=1       # disable LPM when level <= this value
 INTERVAL=10       # seconds between checks
 MIN_HOLD=90       # minimum seconds between two LPM changes
+NOTIFY=1          # show a macOS notification when LPM changes
 
 PROBE=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --on)       ON_LEVEL="$2"; shift 2 ;;
-    --off)      OFF_LEVEL="$2"; shift 2 ;;
-    --interval) INTERVAL="$2"; shift 2 ;;
-    --hold)     MIN_HOLD="$2"; shift 2 ;;
-    --probe)    PROBE=1; shift ;;
-    -h|--help)  sed -n '2,6p' "$0"; exit 0 ;;
+    --on)        ON_LEVEL="$2"; shift 2 ;;
+    --off)       OFF_LEVEL="$2"; shift 2 ;;
+    --interval)  INTERVAL="$2"; shift 2 ;;
+    --hold)      MIN_HOLD="$2"; shift 2 ;;
+    --no-notify) NOTIFY=0; shift ;;
+    --probe)     PROBE=1; shift ;;
+    -h|--help)   sed -n '2,8p' "$0"; exit 0 ;;
     *) echo "Invalid option: $1" >&2; exit 1 ;;
   esac
 done
@@ -63,6 +66,26 @@ set_lpm() {
   pmset -a lowpowermode "$1"
 }
 
+# Show a macOS notification in the logged-in user's session.
+# Root cannot reliably post notifications itself, so we hop into the
+# user's GUI session with launchctl asuser.
+# Usage: notify "Title" "Message"
+notify() {
+  [[ $NOTIFY -eq 1 ]] || return 0
+  local user uid
+  user="${SUDO_USER:-$(stat -f%Su /dev/console 2>/dev/null || true)}"
+  [[ -n "$user" && "$user" != "root" ]] || return 0
+  uid="$(id -u "$user" 2>/dev/null)" || return 0
+
+  # Title and message are passed as arguments, not interpolated into the
+  # AppleScript, so quotes in the text can't break or inject anything.
+  launchctl asuser "$uid" sudo -u "$user" osascript \
+    -e 'on run argv' \
+    -e 'display notification (item 2 of argv) with title (item 1 of argv)' \
+    -e 'end run' \
+    -- "$1" "$2" >/dev/null 2>&1 || true
+}
+
 if [[ $PROBE -eq 1 ]]; then
   echo "Thermal pressure level: $(thermal_level)"
   echo "Current Low Power Mode: $(lpm_state)"
@@ -86,12 +109,14 @@ restore() {
   echo
   echo "Stopping. Restoring Low Power Mode to: $ORIGINAL_LPM"
   set_lpm "$ORIGINAL_LPM" || true
+  notify "thermal-lpm stopped" "Low Power Mode restored to: $ORIGINAL_LPM"
 }
 trap restore EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
 echo "Started. Enable LPM at level >= $ON_LEVEL, disable at level <= $OFF_LEVEL. Press Ctrl+C to stop."
+notify "thermal-lpm started" "Watching thermal pressure (on >= $ON_LEVEL, off <= $OFF_LEVEL)"
 
 while true; do
   level="$(thermal_level)"
@@ -105,11 +130,13 @@ while true; do
         LAST_CHANGE=$now
         temp="$(temperature "$level")"
         echo "$(date '+%H:%M:%S') level=$level temp=[$temp] -> Low Power Mode ON"
+        notify "Low Power Mode ON" "Mac is running hot ($temp)"
       elif (( level <= OFF_LEVEL )) && [[ "$current" == "1" ]]; then
         set_lpm 0
         LAST_CHANGE=$now
         temp="$(temperature "$level")"
         echo "$(date '+%H:%M:%S') level=$level temp=[$temp] -> Low Power Mode OFF"
+        notify "Low Power Mode OFF" "Mac has cooled down ($temp)"
       fi
     fi
   fi
