@@ -15,6 +15,16 @@ INTERVAL=10      # seconds between checks
 MIN_HOLD=90      # minimum seconds between two LPM changes
 NOTIFY=1         # show a macOS notification when LPM changes
 
+thermal_name() {
+  case "${1:-}" in
+    0) echo "Nominal" ;;
+    1) echo "Moderate" ;;
+    2) echo "Heavy" ;;
+    3) echo "Trapping" ;;
+    *) echo "Unknown" ;;
+  esac
+}
+
 PROBE=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -52,13 +62,7 @@ temperature() {
   if [[ -n "$t" ]]; then
     echo "$t"
   else
-    case "${1:-}" in
-      0) echo "thermal: nominal" ;;
-      1) echo "thermal: moderate" ;;
-      2) echo "thermal: heavy" ;;
-      3) echo "thermal: trapping" ;;
-      *) echo "thermal level ${1:-unknown}" ;;
-    esac
+    thermal_name "$1"
   fi
 }
 
@@ -85,7 +89,8 @@ notify() {
 }
 
 if [[ $PROBE -eq 1 ]]; then
-  echo "Thermal pressure level: $(thermal_level)"
+  level="$(thermal_level)"
+  echo "Thermal pressure level: $level ($(thermal_name "$level"))"
   echo "Current Low Power Mode: $(lpm_state)"
   exit 0
 fi
@@ -113,8 +118,10 @@ trap restore EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-echo "Started. Enable LPM at level >= $ON_LEVEL, disable at level <= $OFF_LEVEL. Press Ctrl+C to stop."
-notify "thermal-lpm started" "Monitoring is active: enable at $ON_LEVEL+, disable at $OFF_LEVEL or below."
+ON_NAME="$(thermal_name "$ON_LEVEL")"
+OFF_NAME="$(thermal_name "$OFF_LEVEL")"
+echo "Started. Enable LPM at $ON_NAME ($ON_LEVEL) or above, disable at $OFF_NAME ($OFF_LEVEL) or below. Press Ctrl+C to stop."
+notify "thermal-lpm started" "Monitoring is active: enable at $ON_NAME ($ON_LEVEL+) or above; disable at $OFF_NAME ($OFF_LEVEL) or below."
 
 while true; do
   level="$(thermal_level)"
@@ -127,14 +134,16 @@ while true; do
         set_lpm 1
         LAST_CHANGE=$now
         temp="$(temperature "$level")"
-        echo "$(date '+%H:%M:%S') level=$level temp=[$temp] -> Low Power Mode ON"
-        notify "Low Power Mode enabled" "Mac is hot: thermal level $level ($temp). Low Power Mode is now ON."
+        state_name="$(thermal_name "$level")"
+        echo "$(date '+%H:%M:%S') level=$level state=$state_name temp=[$temp] -> Low Power Mode ON"
+        notify "Low Power Mode enabled" "Mac is hot: $state_name (thermal level $level, $temp). Low Power Mode is now ON."
       elif (( level <= OFF_LEVEL )) && [[ "$current" == "1" ]]; then
         set_lpm 0
         LAST_CHANGE=$now
         temp="$(temperature "$level")"
-        echo "$(date '+%H:%M:%S') level=$level temp=[$temp] -> Low Power Mode OFF"
-        notify "Low Power Mode disabled" "Mac has cooled: thermal level $level ($temp). Normal power mode is restored."
+        state_name="$(thermal_name "$level")"
+        echo "$(date '+%H:%M:%S') level=$level state=$state_name temp=[$temp] -> Low Power Mode OFF"
+        notify "Low Power Mode disabled" "Mac has cooled: $state_name (thermal level $level, $temp). Normal power mode is restored."
       fi
     fi
   fi
