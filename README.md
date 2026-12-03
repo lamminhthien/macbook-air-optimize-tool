@@ -50,6 +50,18 @@ chmod +x start-all.sh
 
 Run the launcher as your normal user — do not run it with `sudo`. It asks for sudo only for `thermal-lpm.sh`.
 
+### Optional: install a shell alias
+
+`install-alias.sh` adds an alias (default `mac-optimize`) to your `~/.zshrc` or `~/.bashrc`:
+
+```bash
+./install-alias.sh
+source ~/.zshrc      # or: source ~/.bashrc
+mac-optimize
+```
+
+It detects your shell from `$SHELL`. Use `--shell bash`, `--name macopt`, or `--dry-run` to customize.
+
 ## Manual usage
 
 Run it directly in Terminal (press Ctrl+C to stop):
