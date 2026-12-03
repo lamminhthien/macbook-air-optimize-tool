@@ -35,6 +35,21 @@ The script reads the Mac's thermal pressure level through `notifyutil` and check
    ./thermal-lpm.sh --probe
    ```
 
+## Start both tools together
+
+`start-all.sh` launches this thermal monitor together with `fast-mode-auto-turn-off-unnecessary-apple-service.sh` in one terminal:
+
+```bash
+chmod +x start-all.sh
+./start-all.sh
+```
+
+- `thermal-lpm.sh` runs with `sudo` because changing Low Power Mode requires root.
+- `fast-mode-auto-turn-off-unnecessary-apple-service.sh` runs as your normal user; it does not need sudo.
+- Press `Ctrl+C` to stop both. Each tool restores the settings or services it changed.
+
+Run the launcher as your normal user — do not run it with `sudo`. It asks for sudo only for `thermal-lpm.sh`.
+
 ## Manual usage
 
 Run it directly in Terminal (press Ctrl+C to stop):
