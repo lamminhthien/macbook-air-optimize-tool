@@ -35,9 +35,9 @@ The script reads the Mac's thermal pressure level through `notifyutil` and check
    ./thermal-lpm.sh --probe
    ```
 
-## Start all tools together
+## Start both tools together
 
-`start-all.sh` launches the tools in this repo from one terminal:
+`start-all.sh` launches this thermal monitor together with `fast-mode-auto-turn-off-unnecessary-apple-service.sh` in one terminal:
 
 ```bash
 chmod +x start-all.sh
@@ -46,26 +46,9 @@ chmod +x start-all.sh
 
 - `thermal-lpm.sh` runs with `sudo` because changing Low Power Mode requires root.
 - `fast-mode-auto-turn-off-unnecessary-apple-service.sh` runs as your normal user; it does not need sudo.
-- `force-use-bun-over-nodejs.sh` is a one-shot setup step that makes `node` resolve to `bun` in new terminals. It is skipped when the shim is already installed.
-- Press `Ctrl+C` to stop the background tools. Each one restores the settings or services it changed.
+- Press `Ctrl+C` to stop both. Each tool restores the settings or services it changed.
 
-Run the launcher as your normal user — do not run it with `sudo`. It asks for sudo only for the tools that need it.
-
-### Adding a new tool
-
-The launcher is driven by the `TOOLS` registry at the top of `start-all.sh`. Add one line per tool:
-
-```bash
-"Name|script-name.sh|bash|user|daemon||One-line description"
-```
-
-Fields are `name|script|runner|privilege|mode|check|description`:
-
-- `privilege`: `user` or `sudo`
-- `mode`: `daemon` (long-running, stopped on `Ctrl+C`) or `setup` (one-shot)
-- `check`: optional function name for setup tools; the tool is skipped when it returns success
-
-The launcher then handles existence checks, `--help`, sudo prompting, startup, and cleanup automatically.
+Run the launcher as your normal user — do not run it with `sudo`. It asks for sudo only for `thermal-lpm.sh`.
 
 ### Optional: install a shell alias
 
