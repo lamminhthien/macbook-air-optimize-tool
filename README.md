@@ -193,12 +193,3 @@ Check `/var/log/thermal-lpm.err` for errors. Make sure the plist is owned by `ro
 
 - The default ON threshold of `1` was chosen for MacBook Air based on initial observation. If your machine behaves differently, use `--probe` to check and adjust.
 - When the Mac shuts down or restarts, the script stops and Low Power Mode is restored to the state it had at that moment. When the Mac starts again, the script records the current state and resumes.
-
-
-# Use Bun Node Shim
-```sh
-chmod +x force-use-bun-over-nodejs.sh
-./force-use-bun-over-nodejs.sh install     # enable globally
-./force-use-bun-over-nodejs.sh status      # check
-./force-use-bun-over-nodejs.sh uninstall   # revert completely
-```
