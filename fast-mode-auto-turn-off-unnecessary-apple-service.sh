@@ -91,7 +91,7 @@ TARGET_SERVICES=(
   "com.apple.intelligencecontextd"
   "com.apple.intelligenceflowd"
   "com.apple.generativeexperiencesd"
-  "com.apple.visualintelligenced"
+  # "com.apple.visualintelligenced"
 
   # Misc non-essential background agents
   "com.apple.routined"
