@@ -90,7 +90,6 @@ TARGET_SERVICES=(
   "com.apple.intelligencetasksd"
   "com.apple.intelligencecontextd"
   "com.apple.intelligenceflowd"
-  "com.apple.visualintelligenced"
   # "com.apple.generativeexperiencesd" # Uncomment only if Siri/Apple Intelligence is OFF in Settings
 
   # Misc non-essential macOS agents
