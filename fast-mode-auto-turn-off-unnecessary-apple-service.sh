@@ -53,9 +53,9 @@ done
 # Safe user-space targets matched from your running LaunchAgents.
 # Comment out any line you actively want running during your session.
 TARGET_SERVICES=(
-  # Photos & media ML analysis
+ # Photos & media ML analysis
   "com.apple.photoanalysisd"
-  "com.apple.mediaanalysisd"
+  # "com.apple.mediaanalysisd"        # Disables Live Text & Visual Look Up in screenshots
   "com.apple.cloudphotod"
 
   # Telemetry, diagnostics, ads & engagement
@@ -90,13 +90,26 @@ TARGET_SERVICES=(
   "com.apple.intelligencetasksd"
   "com.apple.intelligencecontextd"
   "com.apple.intelligenceflowd"
-  "com.apple.generativeexperiencesd"
-  # "com.apple.visualintelligenced"
+  "com.apple.visualintelligenced"
+  # "com.apple.generativeexperiencesd" # Uncomment only if Siri/Apple Intelligence is OFF in Settings
 
-  # Misc non-essential background agents
+  # Misc non-essential macOS agents
   "com.apple.routined"
   "com.apple.weatherd"
   "com.apple.studentd"
+  "com.apple.gamed"
+  "com.apple.newsd"
+  "com.apple.ScreenTimeAgent"
+  "com.apple.ReportCrash"
+  "com.apple.CallHistoryPluginHelper"
+
+  # Microsoft Office & Teams
+  "com.microsoft.update.agent"
+  "com.microsoft.teams2.agent"      # Comment out if you want Teams alerts while closed
+
+  # AI desktop tools
+  "com.openai.chat-helper"
+  "homebrew.mxcl.ollama"
 )
 
 typeset -A PAUSED_PIDS
